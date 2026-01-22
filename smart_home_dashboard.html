@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Home Monitoring Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f1f5f9;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Main Container */
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr;
+            grid-template-rows: auto 1fr auto;
+            gap: 20px;
+            height: calc(100vh - 40px);
+        }
+
+        /* Header */
+        .header {
+            grid-column: 1 / -1;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -0.5px;
+        }
+
+        .header .status-indicators {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+
+        /* Left Panel - Control Buttons */
+        .control-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-button {
+            width: 100%;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #f1f5f9;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .control-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .control-button:hover::before {
+            left: 100%;
+        }
+
+        .control-button:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(100, 181, 246, 0.5);
+            transform: translateX(4px);
+            box-shadow: 0 4px 20px rgba(100, 181, 246, 0.2);
+        }
+
+        .control-button.active {
+            background: linear-gradient(135deg, rgba(100, 181, 246, 0.2), rgba(59, 130, 246, 0.15));
+            border-color: #60a5fa;
+            box-shadow: 0 0 20px rgba(100, 181, 246, 0.3);
+        }
+
+        .control-button-icon {
+            font-size: 24px;
+            width: 32px;
+            text-align: center;
+        }
+
+        /* Center Panel - House Display */
+        .house-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        .lcd-display {
+            background: #1a1a1a;
+            border: 3px solid #0a0a0a;
+            border-radius: 12px;
+            padding: 16px 20px;
+            font-family: 'Roboto Mono', monospace;
+            box-shadow: 
+                0 0 30px rgba(0, 255, 102, 0.3),
+                inset 0 0 20px rgba(0, 0, 0, 0.8);
+            background: linear-gradient(135deg, #0d0d0d 0%, #1a1a1a 100%);
+        }
+
+        .lcd-screen {
+            background: rgba(0, 20, 0, 0.9);
+            border: 2px solid #0a0a0a;
+            border-radius: 6px;
+            padding: 12px 16px;
+            min-height: 70px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .lcd-line {
+            color: #00FF66;
+            text-shadow: 
+                0 0 10px rgba(0, 255, 102, 0.9),
+                0 0 20px rgba(0, 255, 102, 0.6);
+            font-size: 16px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            font-family: 'Roboto Mono', monospace;
+        }
+
+        .lcd-line.alert {
+            color: #ff3333;
+            text-shadow: 
+                0 0 15px rgba(255, 51, 51, 0.9),
+                0 0 30px rgba(255, 51, 51, 0.5);
+            animation: lcdPulse 1s infinite;
+        }
+
+        @keyframes lcdPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .house-container {
+            position: relative;
+            width: 100%;
+            min-height: 320px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            overflow: visible;
+        }
+
+        .house {
+            position: relative;
+            width: 100%;
+            max-width: 280px;
+            height: 320px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        /* Sun and Moon */
+        .sun-moon {
+            position: absolute;
+            top: -80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            transition: all 0.5s ease;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .sun-moon.active {
+            opacity: 1;
+        }
+
+        .sun {
+            background: radial-gradient(circle, #FFD700, #FFA500);
+            box-shadow: 
+                0 0 50px rgba(255, 215, 0, 0.8),
+                0 0 100px rgba(255, 215, 0, 0.6);
+            animation: sunRotate 20s linear infinite;
+        }
+
+        .moon {
+            background: radial-gradient(circle at 30% 30%, #E6E6FA, #C0C0C0);
+            box-shadow: 
+                0 0 40px rgba(230, 230, 250, 0.6),
+                0 0 80px rgba(230, 230, 250, 0.4);
+        }
+
+        .moon::before {
+            content: '';
+            position: absolute;
+            top: 20%;
+            left: 25%;
+            width: 18px;
+            height: 18px;
+            background: rgba(150, 150, 150, 0.4);
+            border-radius: 50%;
+        }
+
+        .moon::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 60%;
+            width: 12px;
+            height: 12px;
+            background: rgba(150, 150, 150, 0.3);
+            border-radius: 50%;
+        }
+
+        @keyframes sunRotate {
+            0% { transform: translateX(-50%) rotate(0deg); }
+            100% { transform: translateX(-50%) rotate(360deg); }
+        }
+
+        /* House Structure - Two Floor */
+        .roof {
+            width: 0;
+            height: 0;
+            border-left: 125px solid transparent;
+            border-right: 125px solid transparent;
+            border-bottom: 100px solid #8b4513;
+            position: relative;
+            margin: 0 auto;
+            filter: drop-shadow(0 0 10px rgba(139, 69, 19, 0.5));
+            z-index: 2;
+        }
+
+        /* Second Floor */
+        .second-floor {
+            width: 250px;
+            height: 115px;
+            background: linear-gradient(135deg, #d4a574, #c19a6b);
+            margin: -10px auto 0;
+            border-radius: 6px 6px 0 0;
+            position: relative;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            z-index: 1;
+        }
+
+        /* First Floor */
+        .walls {
+            width: 250px;
+            height: 125px;
+            background: linear-gradient(135deg, #d4a574, #c19a6b);
+            margin: 0 auto;
+            border-radius: 0 0 6px 6px;
+            position: relative;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            z-index: 1;
+        }
+
+        /* Divider between floors */
+        .floor-divider {
+            width: 250px;
+            height: 5px;
+            background: linear-gradient(to bottom, rgba(139, 69, 19, 0.6), rgba(139, 69, 19, 0.3));
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .door {
+            width: 50px;
+            height: 90px;
+            background: #654321;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 4px 4px 0 0;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            z-index: 3;
+        }
+
+        .window {
+            width: 45px;
+            height: 45px;
+            background: #87ceeb;
+            border: 3px solid #654321;
+            position: absolute;
+            border-radius: 4px;
+            transition: all 0.5s ease;
+            z-index: 3;
+        }
+
+        /* Second floor windows */
+        .window.second-left {
+            left: 30px;
+            top: 30px;
+        }
+
+        .window.second-right {
+            right: 30px;
+            top: 30px;
+        }
+
+        /* First floor windows */
+        .window.first-left {
+            left: 30px;
+            top: 25px;
+        }
+
+        .window.first-right {
+            right: 30px;
+            top: 25px;
+        }
+
+        .window.room-light-on {
+            background: #ffd700;
+            box-shadow: 
+                0 0 30px rgba(255, 215, 0, 1),
+                0 0 60px rgba(255, 215, 0, 0.8),
+                0 0 90px rgba(255, 215, 0, 0.6),
+                inset 0 0 40px rgba(255, 255, 200, 0.7);
+            animation: roomLightGlow 1.5s infinite ease-in-out, lightTurnOn 0.8s ease-out;
+        }
+
+        @keyframes lightTurnOn {
+            0% {
+                background: #87ceeb;
+                box-shadow: 0 0 0px rgba(255, 215, 0, 0);
+                opacity: 0.3;
+            }
+            50% {
+                background: #ffed4e;
+                box-shadow: 
+                    0 0 20px rgba(255, 215, 0, 0.6),
+                    0 0 40px rgba(255, 215, 0, 0.4);
+                opacity: 0.7;
+            }
+            100% {
+                background: #ffd700;
+                box-shadow: 
+                    0 0 30px rgba(255, 215, 0, 1),
+                    0 0 60px rgba(255, 215, 0, 0.8),
+                    0 0 90px rgba(255, 215, 0, 0.6);
+                opacity: 1;
+            }
+        }
+
+        @keyframes roomLightGlow {
+            0%, 100% { 
+                box-shadow: 
+                    0 0 30px rgba(255, 215, 0, 1),
+                    0 0 60px rgba(255, 215, 0, 0.8),
+                    0 0 90px rgba(255, 215, 0, 0.6),
+                    inset 0 0 40px rgba(255, 255, 200, 0.7);
+            }
+            50% { 
+                box-shadow: 
+                    0 0 40px rgba(255, 215, 0, 1.2),
+                    0 0 80px rgba(255, 215, 0, 1),
+                    0 0 120px rgba(255, 215, 0, 0.8),
+                    inset 0 0 50px rgba(255, 255, 200, 0.9);
+            }
+        }
+
+        /* Rain Animation */
+        .rain {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .rain.active {
+            opacity: 1;
+        }
+
+        .raindrop {
+            position: absolute;
+            width: 3px;
+            height: 25px;
+            background: linear-gradient(to bottom, rgba(173, 216, 230, 0.9), rgba(173, 216, 230, 0.4));
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh);
+            }
+        }
+
+        /* Fire Animation */
+        .fire {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 220px;
+            height: 130px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .fire.active {
+            opacity: 1;
+        }
+
+        .flame {
+            position: absolute;
+            bottom: 0;
+            width: 40px;
+            height: 80px;
+            background: radial-gradient(ellipse at bottom, #ff6b00, #ffaa00, transparent);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            animation: flicker 0.3s infinite alternate;
+            filter: blur(2px);
+        }
+
+        .flame:nth-child(1) { left: 20%; animation-delay: 0s; }
+        .flame:nth-child(2) { left: 40%; animation-delay: 0.1s; height: 100px; }
+        .flame:nth-child(3) { left: 60%; animation-delay: 0.2s; }
+        .flame:nth-child(4) { left: 80%; animation-delay: 0.15s; height: 90px; }
+
+        @keyframes flicker {
+            0% { transform: scaleY(1) scaleX(1); opacity: 0.8; }
+            100% { transform: scaleY(1.2) scaleX(0.9); opacity: 1; }
+        }
+
+        /* Smoke Animation */
+        .smoke {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 280px;
+            height: 200px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .smoke.active {
+            opacity: 1;
+        }
+
+        .smoke-cloud {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            background: radial-gradient(circle, rgba(200, 200, 200, 0.6), rgba(150, 150, 150, 0.3), transparent);
+            border-radius: 50%;
+            animation: rise 4s infinite ease-out;
+            filter: blur(10px);
+        }
+
+        .smoke-cloud:nth-child(1) { left: 20%; animation-delay: 0s; }
+        .smoke-cloud:nth-child(2) { left: 50%; animation-delay: 1s; width: 90px; height: 90px; }
+        .smoke-cloud:nth-child(3) { left: 80%; animation-delay: 2s; }
+
+        @keyframes rise {
+            0% { transform: translateY(0) scale(0.5); opacity: 0.8; }
+            100% { transform: translateY(-250px) scale(1.5); opacity: 0; }
+        }
+
+        /* Right Panel - Home Controls */
+        .home-controls {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .mode-toggle {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 14px 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #f1f5f9;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .mode-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(100, 181, 246, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, rgba(100, 181, 246, 0.2), rgba(59, 130, 246, 0.15));
+            border-color: #60a5fa;
+            box-shadow: 0 0 20px rgba(100, 181, 246, 0.3);
+        }
+
+        .mode-btn-icon {
+            font-size: 24px;
+        }
+
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .room-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .room-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #60a5fa;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .lights-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .light-button {
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #f1f5f9;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .light-button:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 215, 0, 0.4);
+            transform: translateX(4px);
+        }
+
+        .light-button.on {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 200, 0, 0.15));
+            border-color: #ffd700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .light-icon {
+            font-size: 20px;
+            width: 24px;
+            text-align: center;
+        }
+
+        /* Logs Panel */
+        .logs-section {
+            grid-column: 1 / -1;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            max-height: 200px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logs-console {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px;
+            flex: 1;
+            overflow-y: auto;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 6px 0;
+            border-left: 3px solid transparent;
+            padding-left: 12px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .log-entry.fire { border-left-color: #ff4444; color: #ff8888; }
+        .log-entry.smoke { border-left-color: #ffaa44; color: #ffcc88; }
+        .log-entry.rain { border-left-color: #4488ff; color: #88bbff; }
+        .log-entry.safe { border-left-color: #44ff44; color: #88ff88; }
+        .log-entry.info { border-left-color: #64b5f6; color: #a0d0ff; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🏠 Smart Home Monitoring Dashboard</h1>
+            <div class="status-indicators">
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">System Normal</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Left Panel - Control Buttons -->
+        <div class="control-section">
+            <div class="section-title">🎛️ Control Panel</div>
+            <div class="control-buttons">
+                <button class="control-button" data-action="fire">
+                    <span class="control-button-icon">🔥</span>
+                    <span>Fire & Smoke Alarm</span>
+                </button>
+                <button class="control-button" data-action="resetAlert">
+                    <span class="control-button-icon">✅</span>
+                    <span>Normal</span>
+                </button>
+                <button class="control-button" data-action="rain">
+                    <span class="control-button-icon">🌧</span>
+                    <span>Weather Sensing (Rain)</span>
+                </button>
+                <button class="control-button" data-action="rainSystem">
+                    <span class="control-button-icon">🌧</span>
+                    <span>Rain System</span>
+                </button>
+                <button class="control-button" data-action="resetRainSystem">
+                    <span class="control-button-icon">✅</span>
+                    <span>Normal</span>
+                </button>
+                <button class="control-button" data-action="ldr">
+                    <span class="control-button-icon">💡</span>
+                    <span>Light / LDR Monitor</span>
+                </button>
+                <button class="control-button" data-action="safety">
+                    <span class="control-button-icon">🏠</span>
+                    <span>Home Safety Mode</span>
+                </button>
+                <button class="control-button" data-action="reset">
+                    <span class="control-button-icon">🔁</span>
+                    <span>Reset System</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Panel - House Display -->
+        <div class="house-section">
+            <div class="lcd-display">
+                <div class="lcd-screen">
+                    <div class="lcd-line" id="lcdLine1">SYSTEM NORMAL</div>
+                    <div class="lcd-line" id="lcdLine2">ALL SAFE</div>
+                </div>
+            </div>
+
+            <div class="house-container">
+                <div class="house">
+                    <!-- Sun and Moon -->
+                    <div class="sun-moon sun" id="sun"></div>
+                    <div class="sun-moon moon" id="moon"></div>
+                    
+                    <!-- Rain Animation -->
+                    <div class="rain" id="rain"></div>
+                    
+                    <!-- Fire Animation -->
+                    <div class="fire" id="fire">
+                        <div class="flame"></div>
+                        <div class="flame"></div>
+                        <div class="flame"></div>
+                        <div class="flame"></div>
+                    </div>
+                    
+                    <!-- Smoke Animation -->
+                    <div class="smoke" id="smoke">
+                        <div class="smoke-cloud"></div>
+                        <div class="smoke-cloud"></div>
+                        <div class="smoke-cloud"></div>
+                    </div>
+                    
+                    <!-- House Structure - Two Floor -->
+                    <div class="roof"></div>
+                    <div class="second-floor">
+                        <div class="window second-left" id="windowSecondLeft"></div>
+                        <div class="window second-right" id="windowSecondRight"></div>
+                    </div>
+                    <div class="floor-divider"></div>
+                    <div class="walls">
+                        <div class="window first-left" id="windowFirstLeft"></div>
+                        <div class="window first-right" id="windowFirstRight"></div>
+                        <div class="door"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel - Home Controls -->
+        <div class="home-controls">
+            <div class="section-title">🏠 Home - Room Lights</div>
+            
+            <div class="mode-toggle">
+                <button class="mode-btn" id="dayModeBtn" data-mode="day">
+                    <span class="mode-btn-icon">☀️</span>
+                    <span>Day Mode</span>
+                </button>
+                <button class="mode-btn active" id="nightModeBtn" data-mode="night">
+                    <span class="mode-btn-icon">🌙</span>
+                    <span>Night Mode</span>
+                </button>
+            </div>
+
+            <div class="rooms-grid" id="roomsGrid">
+                <!-- Rooms will be dynamically generated -->
+            </div>
+        </div>
+
+        <!-- Logs Panel -->
+        <div class="logs-section">
+            <div class="section-title">📊 System Logs</div>
+            <div class="logs-console" id="logConsole"></div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        const state = {
+            fire: false,
+            smoke: false,
+            rain: false,
+            irrigation: false,
+            dark: false,
+            safe: true,
+            currentMode: 'night',
+            lights: {},
+            alertActive: false
+        };
+
+        // Room configuration
+        const roomsConfig = [
+            {
+                name: 'Living Room',
+                lights: ['Main Light', 'Reading Lamp', 'TV Backlight']
+            },
+            {
+                name: 'Bedroom',
+                lights: ['Ceiling Light', 'Bedside Lamp', 'Wardrobe Light']
+            },
+            {
+                name: 'Kitchen',
+                lights: ['Overhead Light', 'Under Cabinet', 'Island Light']
+            },
+            {
+                name: 'Bathroom',
+                lights: ['Main Light', 'Mirror Light', 'Shower Light']
+            }
+        ];
+
+        // Audio context
+        let audioContext;
+        let buzzerOscillator;
+        let buzzerGain;
+        let buzzerInterval;
+        let rainSoundSource;
+        let rainGainNode;
+        let rainSoundLooping = false;
+
+        // Initialize audio
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                buzzerGain = audioContext.createGain();
+                buzzerGain.connect(audioContext.destination);
+                buzzerGain.gain.value = 0;
+                
+                rainGainNode = audioContext.createGain();
+                rainGainNode.connect(audioContext.destination);
+                rainGainNode.gain.value = 0;
+            } catch (e) {
+                console.warn('Audio context not available:', e);
+            }
+        }
+
+        // Create rain sound
+        function createRainSound() {
+            if (!audioContext) {
+                if (audioContext && audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+                return;
+            }
+            
+            stopRainSound();
+            
+            const bufferSize = audioContext.sampleRate * 2;
+            const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+            const output = buffer.getChannelData(0);
+            
+            for (let i = 0; i < bufferSize; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+            
+            rainSoundSource = audioContext.createBufferSource();
+            rainSoundSource.buffer = buffer;
+            rainSoundSource.loop = true;
+            
+            const filter = audioContext.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 2000;
+            filter.Q.value = 1;
+            
+            const gainNode = audioContext.createGain();
+            gainNode.gain.value = 0.1;
+            
+            rainSoundSource.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(rainGainNode);
+            
+            rainSoundSource.start(0);
+            rainSoundLooping = true;
+        }
+
+        function stopRainSound() {
+            if (rainSoundSource) {
+                try {
+                    rainSoundSource.stop();
+                } catch (e) {}
+                rainSoundSource = null;
+                rainSoundLooping = false;
+            }
+            if (rainGainNode) {
+                rainGainNode.gain.value = 0;
+            }
+        }
+
+        // Buzzer control
+        function startBuzzer() {
+            if (!audioContext) {
+                if (audioContext && audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+                return;
+            }
+            
+            stopBuzzer();
+
+            buzzerOscillator = audioContext.createOscillator();
+            buzzerOscillator.type = 'square';
+            buzzerOscillator.frequency.value = 800;
+            
+            buzzerGain = audioContext.createGain();
+            buzzerGain.gain.value = 0.15;
+            
+            buzzerOscillator.connect(buzzerGain);
+            buzzerGain.connect(audioContext.destination);
+            
+            buzzerOscillator.start();
+            
+            let beepCount = 0;
+            buzzerInterval = setInterval(() => {
+                if (buzzerGain) {
+                    buzzerGain.gain.value = beepCount % 2 === 0 ? 0.15 : 0.05;
+                    beepCount++;
+                }
+            }, 200);
+        }
+
+        function stopBuzzer() {
+            if (buzzerInterval) {
+                clearInterval(buzzerInterval);
+                buzzerInterval = null;
+            }
+            if (buzzerOscillator) {
+                try {
+                    buzzerOscillator.stop();
+                } catch (e) {}
+                buzzerOscillator = null;
+            }
+            if (buzzerGain) {
+                buzzerGain.gain.value = 0;
+            }
+        }
+
+        // Create rain drops
+        function createRain() {
+            const rainContainer = document.getElementById('rain');
+            rainContainer.innerHTML = '';
+            
+            for (let i = 0; i < 150; i++) {
+                const drop = document.createElement('div');
+                drop.className = 'raindrop';
+                drop.style.left = Math.random() * 100 + '%';
+                drop.style.animationDelay = Math.random() * 2 + 's';
+                drop.style.animationDuration = (0.5 + Math.random() * 0.5) + 's';
+                rainContainer.appendChild(drop);
+            }
+        }
+
+        // Logging
+        function addLogEntry(icon, message, color = 'info') {
+            const logConsole = document.getElementById('logConsole');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${color}`;
+            
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            const displayHours = hours % 12 || 12;
+            const timestamp = `[${displayHours}:${minutes}:${seconds} ${ampm}]`;
+            
+            entry.textContent = `${timestamp} ${icon} ${message}`;
+            
+            logConsole.appendChild(entry);
+            logConsole.scrollTop = logConsole.scrollHeight;
+        }
+
+        // Update LCD
+        function updateLCD(line1, line2 = '', isAlert = false) {
+            const lcdLine1 = document.getElementById('lcdLine1');
+            const lcdLine2 = document.getElementById('lcdLine2');
+            
+            lcdLine1.textContent = line1.substring(0, 16);
+            lcdLine2.textContent = line2.substring(0, 16);
+            
+            lcdLine1.className = 'lcd-line' + (isAlert ? ' alert' : '');
+            lcdLine2.className = 'lcd-line' + (isAlert ? ' alert' : '');
+        }
+
+        // Update status
+        function updateStatus(text, isSafe = true) {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            
+            statusText.textContent = text;
+            statusDot.style.background = isSafe ? '#10b981' : '#ef4444';
+            statusDot.style.boxShadow = isSafe 
+                ? '0 0 10px rgba(16, 185, 129, 0.5)' 
+                : '0 0 10px rgba(239, 68, 68, 0.5)';
+        }
+
+        // Fire Alarm
+        function activateFireAlarm() {
+            state.fire = true;
+            state.smoke = true;
+            state.safe = false;
+            
+            document.getElementById('rain').classList.remove('active');
+            document.getElementById('windowFirstLeft').classList.remove('room-light-on');
+            document.getElementById('windowFirstRight').classList.remove('room-light-on');
+            document.getElementById('windowSecondLeft').classList.remove('room-light-on');
+            document.getElementById('windowSecondRight').classList.remove('room-light-on');
+            
+            document.getElementById('fire').classList.add('active');
+            document.getElementById('smoke').classList.add('active');
+            
+            startBuzzer();
+            updateLCD('FIRE ALERT!', 'Smoke & Heat Detected', true);
+            updateStatus('FIRE ALERT!', false);
+            
+            addLogEntry('🔥', 'FIRE ALERT triggered - Flame sensor detected fire', 'fire');
+            addLogEntry('⚠️', 'SMOKE DETECTED - MQ2 sensor reading HIGH', 'smoke');
+            addLogEntry('🚨', 'ALARM ACTIVATED - Buzzer ON, Red LED ON', 'fire');
+        }
+
+        // Rain Detection
+        function activateRain() {
+            state.rain = true;
+            state.irrigation = false;
+            
+            document.getElementById('fire').classList.remove('active');
+            document.getElementById('smoke').classList.remove('active');
+            document.getElementById('irrigation').classList.remove('active');
+            document.getElementById('windowFirstLeft').classList.remove('room-light-on');
+            document.getElementById('windowFirstRight').classList.remove('room-light-on');
+            document.getElementById('windowSecondLeft').classList.remove('room-light-on');
+            document.getElementById('windowSecondRight').classList.remove('room-light-on');
+            
+            document.getElementById('rain').classList.add('active');
+            
+            stopBuzzer();
+            updateLCD('Rain Detected', 'Irrigation Disabled', false);
+            updateStatus('Rain Detected', true);
+            
+            addLogEntry('🌧', 'Rain sensor triggered', 'rain');
+            addLogEntry('💧', 'Smart irrigation system DISABLED', 'info');
+        }
+
+        // Rain System
+        function activateRainSystem() {
+            createRainSound();
+            document.getElementById('rain').classList.add('active');
+            updateLCD('Rain System', 'Active', false);
+            updateStatus('Rain System ON', true);
+            addLogEntry('🌧', 'Rain System activated - Rain sound effect playing', 'rain');
+        }
+
+        // Reset Rain System (Normal)
+        function resetRainSystem() {
+            stopRainSound();
+            document.getElementById('rain').classList.remove('active');
+            updateLCD('Rain System', 'Normal', false);
+            updateStatus('Rain System Normal', true);
+            addLogEntry('✅', 'Rain System reset to normal', 'safe');
+        }
+
+        // LDR Monitor
+        function activateLDRMonitor() {
+            const light = (20 + Math.random() * 60).toFixed(0);
+            const lightLevel = parseInt(light);
+            state.dark = lightLevel < 30;
+            
+            document.getElementById('fire').classList.remove('active');
+            document.getElementById('smoke').classList.remove('active');
+            document.getElementById('rain').classList.remove('active');
+            
+            if (state.dark) {
+                document.getElementById('windowFirstLeft').classList.add('room-light-on');
+                document.getElementById('windowFirstRight').classList.add('room-light-on');
+                document.getElementById('windowSecondLeft').classList.add('room-light-on');
+                document.getElementById('windowSecondRight').classList.add('room-light-on');
+                
+                stopBuzzer();
+                updateLCD('Low Light', 'Outdoor Lamp ON', false);
+                updateStatus('Low Light Detected', true);
+                
+                addLogEntry('💡', 'LDR sensor detected low light: ' + light + '%', 'info');
+                addLogEntry('💡', 'Automatic outdoor lights activated', 'info');
+            } else {
+                document.getElementById('windowFirstLeft').classList.remove('room-light-on');
+                document.getElementById('windowFirstRight').classList.remove('room-light-on');
+                document.getElementById('windowSecondLeft').classList.remove('room-light-on');
+                document.getElementById('windowSecondRight').classList.remove('room-light-on');
+                
+                stopBuzzer();
+                updateLCD('Light Level OK', `LDR: ${light}%`, false);
+                updateStatus('Light Levels Normal', true);
+                addLogEntry('💡', 'LDR Sensor: ' + light + '% - Normal light levels', 'info');
+            }
+        }
+
+        // Safety Monitor
+        function activateSafetyMonitor() {
+            state.safe = true;
+            state.fire = false;
+            state.smoke = false;
+            
+            document.getElementById('fire').classList.remove('active');
+            document.getElementById('smoke').classList.remove('active');
+            document.getElementById('rain').classList.remove('active');
+            document.getElementById('windowFirstLeft').classList.remove('room-light-on');
+            document.getElementById('windowFirstRight').classList.remove('room-light-on');
+            document.getElementById('windowSecondLeft').classList.remove('room-light-on');
+            document.getElementById('windowSecondRight').classList.remove('room-light-on');
+            
+            stopBuzzer();
+            updateLCD('System Safe', 'All Conditions Normal', false);
+            updateStatus('System Safe', true);
+            
+            addLogEntry('🏠', 'Home Safety Monitor - Scanning all sensors...', 'info');
+            addLogEntry('✅', 'MQ2 Gas Sensor: Normal', 'safe');
+            addLogEntry('✅', 'Rain Sensor: Dry', 'safe');
+            addLogEntry('✅', 'LDR Sensor: Normal light levels', 'safe');
+            addLogEntry('✅', 'Flame Sensor: No fire detected', 'safe');
+            addLogEntry('✅', 'All systems operational', 'safe');
+        }
+
+        // Reset Alert
+        function resetAlert() {
+            state.alertActive = false;
+            state.fire = false;
+            state.smoke = false;
+            
+            document.getElementById('fire').classList.remove('active');
+            document.getElementById('smoke').classList.remove('active');
+            
+            stopBuzzer();
+            updateLCD('Alert Reset', 'System Normal', false);
+            updateStatus('System Normal', true);
+            
+            addLogEntry('✅', 'Alert reset - System returned to normal', 'safe');
+        }
+
+        // Initialize rooms
+        function initializeRooms() {
+            const roomsGrid = document.getElementById('roomsGrid');
+            roomsGrid.innerHTML = '';
+            
+            roomsConfig.forEach(room => {
+                state.lights[room.name] = {};
+                room.lights.forEach(lightName => {
+                    state.lights[room.name][lightName] = false;
+                });
+                
+                const roomCard = document.createElement('div');
+                roomCard.className = 'room-card';
+                roomCard.innerHTML = `<div class="room-title">${room.name}</div>`;
+                
+                const lightsList = document.createElement('div');
+                lightsList.className = 'lights-list';
+                
+                room.lights.forEach(lightName => {
+                    const lightBtn = document.createElement('button');
+                    lightBtn.className = 'light-button';
+                    lightBtn.innerHTML = `
+                        <span class="light-icon">💡</span>
+                        <span>${lightName}</span>
+                    `;
+                    lightBtn.dataset.room = room.name;
+                    lightBtn.dataset.light = lightName;
+                    lightBtn.addEventListener('click', function() {
+                        toggleLight(room.name, lightName);
+                    });
+                    lightsList.appendChild(lightBtn);
+                });
+                
+                roomCard.appendChild(lightsList);
+                roomsGrid.appendChild(roomCard);
+            });
+        }
+
+        // Update house windows
+        function updateHouseWindows() {
+            const windowFirstLeft = document.getElementById('windowFirstLeft');
+            const windowFirstRight = document.getElementById('windowFirstRight');
+            const windowSecondLeft = document.getElementById('windowSecondLeft');
+            const windowSecondRight = document.getElementById('windowSecondRight');
+            
+            let anyLightsOn = false;
+            for (const roomName in state.lights) {
+                for (const lightName in state.lights[roomName]) {
+                    if (state.lights[roomName][lightName]) {
+                        anyLightsOn = true;
+                        break;
+                    }
+                }
+                if (anyLightsOn) break;
+            }
+            
+            if (anyLightsOn) {
+                windowFirstLeft.classList.add('room-light-on');
+                windowFirstRight.classList.add('room-light-on');
+                windowSecondLeft.classList.add('room-light-on');
+                windowSecondRight.classList.add('room-light-on');
+            } else {
+                windowFirstLeft.classList.remove('room-light-on');
+                windowFirstRight.classList.remove('room-light-on');
+                windowSecondLeft.classList.remove('room-light-on');
+                windowSecondRight.classList.remove('room-light-on');
+            }
+        }
+
+        // Toggle light
+        function toggleLight(roomName, lightName) {
+            const currentState = state.lights[roomName][lightName];
+            state.lights[roomName][lightName] = !currentState;
+            
+            const lightBtn = document.querySelector(`[data-room="${roomName}"][data-light="${lightName}"]`);
+            if (lightBtn) {
+                if (state.lights[roomName][lightName]) {
+                    lightBtn.classList.add('on');
+                } else {
+                    lightBtn.classList.remove('on');
+                }
+            }
+            
+            updateHouseWindows();
+            
+            if (state.currentMode === 'night') {
+                if (state.lights[roomName][lightName]) {
+                    updateLCD('Light ON in', roomName, false);
+                    addLogEntry('💡', `Light "${lightName}" turned ON in ${roomName}`, 'info');
+                } else {
+                    updateLCD('Light OFF in', roomName, false);
+                    addLogEntry('💡', `Light "${lightName}" turned OFF in ${roomName}`, 'info');
+                }
+            } else {
+                if (state.lights[roomName][lightName]) {
+                    updateLCD('WARNING!', `Light ON: ${roomName}`, true);
+                    addLogEntry('⚠️', `Light is ON in ${roomName}, please turn it OFF.`, 'info');
+                } else {
+                    updateLCD('Light OFF', roomName, false);
+                    addLogEntry('💡', `Light "${lightName}" turned OFF in ${roomName}`, 'info');
+                }
+            }
+        }
+
+        // Set mode
+        function setMode(mode) {
+            state.currentMode = mode;
+            
+            document.getElementById('dayModeBtn').classList.toggle('active', mode === 'day');
+            document.getElementById('nightModeBtn').classList.toggle('active', mode === 'night');
+            
+            const sun = document.getElementById('sun');
+            const moon = document.getElementById('moon');
+            
+            if (mode === 'day') {
+                sun.classList.add('active');
+                moon.classList.remove('active');
+                updateLCD('Day Mode Active', 'Monitoring...', false);
+                addLogEntry('☀️', 'Switched to Day Mode - Sun displayed', 'info');
+            } else {
+                sun.classList.remove('active');
+                moon.classList.add('active');
+                updateLCD('Night Mode Active', 'Monitoring...', false);
+                addLogEntry('🌙', 'Switched to Night Mode - Moon displayed', 'info');
+            }
+            
+            updateHouseWindows();
+        }
+
+        // Reset System
+        function resetSystem() {
+            state.fire = false;
+            state.smoke = false;
+            state.rain = false;
+            state.irrigation = false;
+            state.dark = false;
+            state.safe = true;
+            state.alertActive = false;
+            
+            for (const roomName in state.lights) {
+                for (const lightName in state.lights[roomName]) {
+                    state.lights[roomName][lightName] = false;
+                }
+            }
+            
+            document.querySelectorAll('.light-button').forEach(btn => {
+                btn.classList.remove('on');
+            });
+            
+            updateHouseWindows();
+            
+            document.getElementById('fire').classList.remove('active');
+            document.getElementById('smoke').classList.remove('active');
+            document.getElementById('rain').classList.remove('active');
+            document.getElementById('windowFirstLeft').classList.remove('room-light-on');
+            document.getElementById('windowFirstRight').classList.remove('room-light-on');
+            document.getElementById('windowSecondLeft').classList.remove('room-light-on');
+            document.getElementById('windowSecondRight').classList.remove('room-light-on');
+            
+            document.querySelectorAll('.control-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            stopBuzzer();
+            stopRainSound();
+            updateLCD('System Reset', 'Waiting For Input', false);
+            updateStatus('System Reset', true);
+            
+            const logConsole = document.getElementById('logConsole');
+            logConsole.innerHTML = '';
+            
+            addLogEntry('🔄', 'System reset - All sensors initialized', 'info');
+            addLogEntry('✅', 'Arduino UNO ready - Waiting for events...', 'safe');
+        }
+
+        // Button handlers
+        document.querySelectorAll('.control-button').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const action = this.dataset.action;
+                
+                document.querySelectorAll('.control-button').forEach(b => b.classList.remove('active'));
+                
+                if (action !== 'reset') {
+                    this.classList.add('active');
+                }
+                
+                switch(action) {
+                    case 'fire':
+                        state.alertActive = true;
+                        activateFireAlarm();
+                        break;
+                    case 'resetAlert':
+                        resetAlert();
+                        break;
+                    case 'rain':
+                        activateRain();
+                        break;
+                    case 'rainSystem':
+                        activateRainSystem();
+                        break;
+                    case 'resetRainSystem':
+                        resetRainSystem();
+                        break;
+                    case 'ldr':
+                        activateLDRMonitor();
+                        break;
+                    case 'safety':
+                        activateSafetyMonitor();
+                        break;
+                    case 'reset':
+                        resetSystem();
+                        break;
+                }
+            });
+        });
+
+        // Initialize
+        function init() {
+            createRain();
+            initAudio();
+            initializeRooms();
+            
+            document.getElementById('dayModeBtn').addEventListener('click', function() {
+                setMode('day');
+            });
+            document.getElementById('nightModeBtn').addEventListener('click', function() {
+                setMode('night');
+            });
+            
+            state.currentMode = 'night';
+            const sun = document.getElementById('sun');
+            const moon = document.getElementById('moon');
+            sun.classList.remove('active');
+            moon.classList.add('active');
+            
+            updateLCD('System Normal', 'All Safe', false);
+            updateStatus('System Normal', true);
+            
+            addLogEntry('🚀', 'Smart Home Monitoring System initialized', 'info');
+            addLogEntry('📡', 'Arduino UNO connected - All sensors ready', 'info');
+            addLogEntry('🏠', 'Home section initialized - 4 rooms with lights ready', 'info');
+            addLogEntry('🌙', 'Night Mode activated by default - Moon displayed', 'info');
+            addLogEntry('✅', 'System ready - Waiting for events...', 'safe');
+        }
+
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
